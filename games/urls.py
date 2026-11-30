@@ -12,6 +12,18 @@ urlpatterns = [
         name='add_review'
     ),
 
+    path(
+    '<int:pk>/review/edit/',
+    views.edit_review,
+    name='edit_review'
+    ),
+
+    path(
+    '<int:pk>/review/delete/',
+    views.delete_review,
+    name='delete_review'
+    ),
+
     path('<int:pk>/', views.detail, name='game_detail'),
 
     path(

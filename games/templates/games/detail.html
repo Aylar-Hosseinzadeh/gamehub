@@ -67,6 +67,23 @@
                 {{ review.body|linebreaks }}
             </div>
 
+            {% if user.is_authenticated and review.user_id == user.id %}
+
+                <div class="review-actions">
+
+                    <a href="{% url 'edit_review' game.pk %}">
+                        Edit Review
+                    </a>
+
+                    <form method="POST" action="{% url 'delete_review' game.pk %}">
+                        {% csrf_token %}
+                        <button type="submit">Delete Review</button>
+                    </form>
+
+                </div>
+
+            {% endif %}
+
         </article>
 
     {% empty %}
@@ -83,14 +100,41 @@
 
     {% if user.is_authenticated %}
 
-        {% if user_review %}
+        {% if editing_review %}
+
+            <h3>Edit Your Review</h3>
+
+            <form method="POST" action="{% url 'edit_review' game.pk %}">
+                {% csrf_token %}
+
+                <div>
+                    <label for="{{ review_form.body.id_for_label }}">
+                        Your Review
+                    </label>
+
+                    {{ review_form.body }}
+                    {{ review_form.body.errors }}
+                </div>
+
+                <div>
+                    <label for="{{ review_form.rating.id_for_label }}">
+                        Your Rating
+                    </label>
+
+                    {{ review_form.rating }}
+                    {{ review_form.rating.errors }}
+                </div>
+
+                <button type="submit">Save Changes</button>
+            </form>
+
+        {% elif user_review %}
 
             <p>You have already reviewed this game.</p>
 
         {% else %}
 
             <form method="POST" action="{% url 'add_review' game.pk %}">
-
                 {% csrf_token %}
 
                 <div>
@@ -112,7 +156,6 @@
                 </div>
 
                 <button type="submit">Submit Review</button>
-
             </form>
 
         {% endif %}
@@ -120,9 +163,7 @@
     {% else %}
 
         <p>
-            <a href="{% url 'login' %}">
-                Login
-            </a>
+            <a href="{% url 'login' %}">Login</a>
             to write a review.
         </p>
 

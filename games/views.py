@@ -185,6 +185,62 @@ def add_review(request, pk):
 
 @login_required(login_url="/login/")
 @require_POST
+def edit_review(request, pk):
+    game = get_object_or_404(Game, pk=pk)
+
+    review = get_object_or_404(
+        Review,
+        game=game,
+        user=request.user
+    )
+
+    form = ReviewForm(request.POST, instance=review)
+
+    if form.is_valid():
+        form.save()
+
+        messages.success(
+            request,
+            "Your review has been updated successfully."
+        )
+
+        return redirect("game_detail", pk=game.pk)
+
+    context = get_game_detail_context(
+        request,
+        game,
+        review_form=form
+    )
+    context["editing_review"] = True
+
+    return render(
+        request,
+        "games/detail.html",
+        context
+    )
+
+@login_required(login_url="/login/")
+@require_POST
+def delete_review(request, pk):
+    game = get_object_or_404(Game, pk=pk)
+
+    review = get_object_or_404(
+        Review,
+        game=game,
+        user=request.user
+    )
+
+    review.delete()
+
+    messages.success(
+        request,
+        "Your review has been deleted successfully."
+    )
+
+    return redirect("game_detail", pk=game.pk)
+
+@login_required(login_url="/login/")
+@require_POST
 def add_to_library(request, pk):
     game = get_object_or_404(Game, pk=pk)
 
