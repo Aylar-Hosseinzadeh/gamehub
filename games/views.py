@@ -7,9 +7,10 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.shortcuts import render, get_object_or_404, redirect
 from django.views.decorators.http import require_POST
+from django.db import IntegrityError, transaction
 
-from .forms import GameForm
-from .models import Game
+from .forms import GameForm, ReviewForm
+from .models import Game, Review
 
 def game_list(request):
     search_query = request.GET.get("search")
@@ -102,21 +103,84 @@ def logout_view(request):
     logout(request)
     return redirect("game_list")
 
-def detail(request, pk):
-    game = get_object_or_404(Game, pk=pk)
+def get_game_detail_context(request, game, review_form=None):
+    reviews = game.reviews.select_related("user").order_by("-created_at")
 
+    user_review = None
     in_library = False
 
     if request.user.is_authenticated:
+        user_review = reviews.filter(user=request.user).first()
         in_library = request.user.games.filter(pk=game.pk).exists()
+
+    if review_form is None:
+        review_form = ReviewForm()
+
+    return {
+        "game": game,
+        "in_library": in_library,
+        "reviews": reviews,
+        "user_review": user_review,
+        "review_form": review_form,
+    }
+
+def detail(request, pk):
+    game = get_object_or_404(Game, pk=pk)
+
+    context = get_game_detail_context(request, game)
 
     return render(
         request,
         "games/detail.html",
-        {
-            "game": game,
-            "in_library": in_library,
-        }
+        context
+    )
+
+@login_required(login_url="/login/")
+@require_POST
+def add_review(request, pk):
+    game = get_object_or_404(Game, pk=pk)
+
+    if Review.objects.filter(game=game, user=request.user).exists():
+        messages.info(
+            request,
+            "You have already reviewed this game."
+        )
+        return redirect("game_detail", pk=game.pk)
+
+    form = ReviewForm(request.POST)
+
+    if form.is_valid():
+        try:
+            with transaction.atomic():
+                review = form.save(commit=False)
+                review.game = game
+                review.user = request.user
+                review.save()
+
+        except IntegrityError:
+            messages.info(
+                request,
+                "You have already reviewed this game."
+            )
+
+        else:
+            messages.success(
+                request,
+                "Your review has been submitted successfully."
+            )
+
+        return redirect("game_detail", pk=game.pk)
+
+    context = get_game_detail_context(
+        request,
+        game,
+        review_form=form
+    )
+
+    return render(
+        request,
+        "games/detail.html",
+        context
     )
 
 @login_required(login_url="/login/")

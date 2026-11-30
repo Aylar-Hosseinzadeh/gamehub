@@ -45,5 +45,90 @@
 
 </section>
 
+<section class="reviews-section">
+
+    <h2>Player Reviews</h2>
+
+    {% for review in reviews %}
+
+        <article class="review-card">
+
+            <h3>{{ review.user.username }}</h3>
+
+            <p>
+                Rating: {{ review.rating }}/10
+            </p>
+
+            <p>
+                {{ review.created_at|date:"M d, Y" }}
+            </p>
+
+            <div class="review-body">
+                {{ review.body|linebreaks }}
+            </div>
+
+        </article>
+
+    {% empty %}
+
+        <p>No reviews yet. Be the first to review this game!</p>
+
+    {% endfor %}
+
+</section>
+
+<section class="review-form-section">
+
+    <h2>Write a Review</h2>
+
+    {% if user.is_authenticated %}
+
+        {% if user_review %}
+
+            <p>You have already reviewed this game.</p>
+
+        {% else %}
+
+            <form method="POST" action="{% url 'add_review' game.pk %}">
+
+                {% csrf_token %}
+
+                <div>
+                    <label for="{{ review_form.body.id_for_label }}">
+                        Your Review
+                    </label>
+
+                    {{ review_form.body }}
+                    {{ review_form.body.errors }}
+                </div>
+
+                <div>
+                    <label for="{{ review_form.rating.id_for_label }}">
+                        Your Rating
+                    </label>
+
+                    {{ review_form.rating }}
+                    {{ review_form.rating.errors }}
+                </div>
+
+                <button type="submit">Submit Review</button>
+
+            </form>
+
+        {% endif %}
+
+    {% else %}
+
+        <p>
+            <a href="{% url 'login' %}">
+                Login
+            </a>
+            to write a review.
+        </p>
+
+    {% endif %}
+
+</section>
+
 {% endblock %}
 
