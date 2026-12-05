@@ -6,7 +6,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.shortcuts import render, get_object_or_404, redirect
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_http_methods
 from django.db import IntegrityError, transaction
 
 from .forms import GameForm, ReviewForm, CommentForm
@@ -230,6 +230,7 @@ def add_comment(request, pk, review_pk):
     )
 
 @login_required(login_url="/login/")
+@require_http_methods(["GET", "POST"])
 def edit_review(request, pk):
     game = get_object_or_404(Game, pk=pk)
 
@@ -330,6 +331,7 @@ def add_game(request):
 
 
 @login_required(login_url="/login/")
+@require_http_methods(["GET", "POST"])
 def edit_comment(request, pk, review_pk, comment_pk):
     game = get_object_or_404(Game, pk=pk)
 

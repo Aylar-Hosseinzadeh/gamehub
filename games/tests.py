@@ -450,8 +450,8 @@ class AddGameAuthorizationTests(TestCase):
             Game.objects.filter(title="Hollow Knight").exists()
         )
 
-class CSRFSecurityTests(TestCase):
     
+class CSRFSecurityTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
             username="csrf_user",
@@ -473,8 +473,21 @@ class CSRFSecurityTests(TestCase):
             rating=Decimal("9.2")
         )
 
-        self.csrf_client = Client(enforce_csrf_checks=True)
+        self.review = Review.objects.create(
+            game=self.game,
+            user=self.user,
+            body="CSRF test review.",
+            rating=Decimal("9.0")
+        )
 
+        self.comment = Comment.objects.create(
+            review=self.review,
+            user=self.user,
+            body="CSRF test comment."
+        )
+
+        self.csrf_client = Client(enforce_csrf_checks=True)
+        
     def test_login_rejects_post_without_csrf_token(self):
 
         response = self.csrf_client.post(
@@ -563,6 +576,89 @@ class CSRFSecurityTests(TestCase):
         self.assertTrue(
             self.game.users.filter(pk=self.user.pk).exists()
         )
+
+
+    def test_add_review_rejects_post_without_csrf_token(self):
+        self.csrf_client.force_login(self.user)
+
+        response = self.csrf_client.post(
+            reverse("add_review", args=[self.game.pk]),
+            {
+                "body": "New review",
+                "rating": "8.0",
+            }
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_edit_review_rejects_post_without_csrf_token(self):
+        self.csrf_client.force_login(self.user)
+
+        response = self.csrf_client.post(
+            reverse("edit_review", args=[self.game.pk]),
+            {
+                "body": "Updated review",
+                "rating": "8.0",
+            }
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_delete_review_rejects_post_without_csrf_token(self):
+        self.csrf_client.force_login(self.user)
+
+        response = self.csrf_client.post(
+            reverse("delete_review", args=[self.game.pk])
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_add_comment_rejects_post_without_csrf_token(self):
+        self.csrf_client.force_login(self.user)
+
+        response = self.csrf_client.post(
+            reverse(
+                "add_comment",
+                args=[self.game.pk, self.review.pk]
+            ),
+            {"body": "New comment"}
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_edit_comment_rejects_post_without_csrf_token(self):
+        self.csrf_client.force_login(self.user)
+
+        response = self.csrf_client.post(
+            reverse(
+                "edit_comment",
+                args=[
+                    self.game.pk,
+                    self.review.pk,
+                    self.comment.pk
+                ]
+            ),
+            {"body": "Updated comment"}
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_delete_comment_rejects_post_without_csrf_token(self):
+        self.csrf_client.force_login(self.user)
+
+        response = self.csrf_client.post(
+            reverse(
+                "delete_comment",
+                args=[
+                    self.game.pk,
+                    self.review.pk,
+                    self.comment.pk
+                ]
+            )
+        )
+
+        self.assertEqual(response.status_code, 403)
+
 
 class GameInputValidationTests(TestCase):
     
@@ -885,3 +981,303 @@ class CommentTests(TestCase):
         self.assertTrue(
             Comment.objects.filter(pk=self.comment.pk).exists()
         )
+
+
+    def test_owner_can_open_edit_comment(self):
+        self.client.login(
+            username="comment_user1",
+            password="testpassword123"
+        )
+
+        response = self.client.get(
+            reverse(
+                "edit_comment",
+                args=[
+                    self.game.pk,
+                    self.review.pk,
+                    self.comment.pk
+                ]
+            )
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_other_user_cannot_delete_comment(self):
+        self.client.login(
+            username="comment_user2",
+            password="testpassword123"
+        )
+
+        response = self.client.post(
+            reverse(
+                "delete_comment",
+                args=[
+                    self.game.pk,
+                    self.review.pk,
+                    self.comment.pk
+                ]
+            )
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+        self.assertTrue(
+            Comment.objects.filter(pk=self.comment.pk).exists()
+        )
+
+    def test_get_request_cannot_add_comment(self):
+        self.client.login(
+            username="comment_user1",
+            password="testpassword123"
+        )
+
+        response = self.client.get(
+            reverse(
+                "add_comment",
+                args=[self.game.pk, self.review.pk]
+            )
+        )
+
+        self.assertEqual(response.status_code, 405)
+
+    def test_comment_cannot_be_added_to_wrong_game(self):
+        other_game = Game.objects.create(
+            title="Another Game",
+            description="Another description.",
+            release_date=date(2021, 1, 1),
+            developer="Another Developer",
+            publisher="Another Publisher",
+            rating=Decimal("8.0")
+        )
+
+        self.client.login(
+            username="comment_user2",
+            password="testpassword123"
+        )
+
+        response = self.client.post(
+            reverse(
+                "add_comment",
+                args=[other_game.pk, self.review.pk]
+            ),
+            {"body": "Wrong game comment"}
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(Comment.objects.count(), 1)
+
+    def test_empty_comment_is_not_created(self):
+        self.client.login(
+            username="comment_user2",
+            password="testpassword123"
+        )
+
+        response = self.client.post(
+            reverse(
+                "add_comment",
+                args=[self.game.pk, self.review.pk]
+            ),
+            {"body": ""}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Comment.objects.count(), 1)
+
+    def test_put_request_cannot_edit_comment(self):
+        self.client.login(
+            username="comment_user1",
+            password="testpassword123"
+        )
+
+        response = self.client.put(
+            reverse(
+                "edit_comment",
+                args=[
+                    self.game.pk,
+                    self.review.pk,
+                    self.comment.pk
+                ]
+            ),
+            {"body": "Unexpected update"}
+        )
+
+        self.assertEqual(response.status_code, 405)
+
+
+class ReviewSecurityTests(TestCase):
+
+    def setUp(self):
+        self.owner = User.objects.create_user(
+            username="review_owner",
+            password="testpassword123"
+        )
+
+        self.other_user = User.objects.create_user(
+            username="review_other",
+            password="testpassword123"
+        )
+
+        self.game = Game.objects.create(
+            title="Review Test Game",
+            description="Test description.",
+            release_date=date(2020, 1, 1),
+            developer="Test Developer",
+            publisher="Test Publisher",
+            rating=Decimal("9.0")
+        )
+
+        self.review = Review.objects.create(
+            game=self.game,
+            user=self.owner,
+            body="Original review.",
+            rating=Decimal("9.0")
+        )
+
+    def test_guest_cannot_add_review(self):
+        response = self.client.post(
+            reverse("add_review", args=[self.game.pk]),
+            {
+                "body": "Guest review",
+                "rating": "8.0",
+            }
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Review.objects.count(), 1)
+
+    def test_owner_can_open_edit_review(self):
+        self.client.login(
+            username="review_owner",
+            password="testpassword123"
+        )
+
+        response = self.client.get(
+            reverse("edit_review", args=[self.game.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_owner_can_update_review(self):
+        self.client.login(
+            username="review_owner",
+            password="testpassword123"
+        )
+
+        response = self.client.post(
+            reverse("edit_review", args=[self.game.pk]),
+            {
+                "body": "Updated review.",
+                "rating": "8.5",
+            }
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+        self.review.refresh_from_db()
+
+        self.assertEqual(self.review.body, "Updated review.")
+        self.assertEqual(self.review.rating, Decimal("8.5"))
+
+    def test_other_user_cannot_edit_review(self):
+        self.client.login(
+            username="review_other",
+            password="testpassword123"
+        )
+
+        response = self.client.get(
+            reverse("edit_review", args=[self.game.pk])
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_other_user_cannot_delete_review(self):
+        self.client.login(
+            username="review_other",
+            password="testpassword123"
+        )
+
+        response = self.client.post(
+            reverse("delete_review", args=[self.game.pk])
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+        self.assertTrue(
+            Review.objects.filter(pk=self.review.pk).exists()
+        )
+
+    def test_get_request_cannot_delete_review(self):
+        self.client.login(
+            username="review_owner",
+            password="testpassword123"
+        )
+
+        response = self.client.get(
+            reverse("delete_review", args=[self.game.pk])
+        )
+
+        self.assertEqual(response.status_code, 405)
+
+        self.assertTrue(
+            Review.objects.filter(pk=self.review.pk).exists()
+        )
+
+    def test_get_request_cannot_add_review(self):
+        self.client.login(
+            username="review_owner",
+            password="testpassword123"
+        )
+
+        response = self.client.get(
+            reverse("add_review", args=[self.game.pk])
+        )
+
+        self.assertEqual(response.status_code, 405)
+
+    def test_duplicate_review_is_not_created(self):
+        self.client.login(
+            username="review_owner",
+            password="testpassword123"
+        )
+
+        response = self.client.post(
+            reverse("add_review", args=[self.game.pk]),
+            {
+                "body": "Duplicate review.",
+                "rating": "8.0",
+            }
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Review.objects.count(), 1)
+
+    def test_invalid_review_is_not_created(self):
+        self.client.login(
+            username="review_other",
+            password="testpassword123"
+        )
+
+        response = self.client.post(
+            reverse("add_review", args=[self.game.pk]),
+            {
+                "body": "Invalid review.",
+                "rating": "11",
+            }
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Review.objects.count(), 1)
+
+    def test_put_request_cannot_edit_review(self):
+        self.client.login(
+            username="review_owner",
+            password="testpassword123"
+        )
+
+        response = self.client.put(
+            reverse("edit_review", args=[self.game.pk]),
+            {"body": "Unexpected update"}
+        )
+
+        self.assertEqual(response.status_code, 405)
+
