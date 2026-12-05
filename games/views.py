@@ -183,8 +183,8 @@ def add_review(request, pk):
         context
     )
 
+
 @login_required(login_url="/login/")
-@require_POST
 def edit_review(request, pk):
     game = get_object_or_404(Game, pk=pk)
 
@@ -194,23 +194,31 @@ def edit_review(request, pk):
         user=request.user
     )
 
-    form = ReviewForm(request.POST, instance=review)
-
-    if form.is_valid():
-        form.save()
-
-        messages.success(
-            request,
-            "Your review has been updated successfully."
+    if request.method == "POST":
+        form = ReviewForm(
+            request.POST,
+            instance=review
         )
 
-        return redirect("game_detail", pk=game.pk)
+        if form.is_valid():
+            form.save()
+
+            messages.success(
+                request,
+                "Your review has been updated successfully."
+            )
+
+            return redirect("game_detail", pk=game.pk)
+
+    else:
+        form = ReviewForm(instance=review)
 
     context = get_game_detail_context(
         request,
         game,
         review_form=form
     )
+
     context["editing_review"] = True
 
     return render(
@@ -218,6 +226,7 @@ def edit_review(request, pk):
         "games/detail.html",
         context
     )
+
 
 @login_required(login_url="/login/")
 @require_POST
