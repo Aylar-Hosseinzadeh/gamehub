@@ -9,8 +9,8 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.views.decorators.http import require_POST
 from django.db import IntegrityError, transaction
 
-from .forms import GameForm, ReviewForm
-from .models import Game, Review
+from .forms import GameForm, ReviewForm, CommentForm
+from .models import Game, Review, Comment
 
 def game_list(request):
     search_query = request.GET.get("search")
@@ -104,7 +104,12 @@ def logout_view(request):
     return redirect("game_list")
 
 def get_game_detail_context(request, game, review_form=None):
-    reviews = game.reviews.select_related("user").order_by("-created_at")
+    reviews = (
+    game.reviews
+    .select_related("user")
+    .prefetch_related("comments__user")
+    .order_by("-created_at")
+    )
 
     user_review = None
     in_library = False
@@ -115,6 +120,9 @@ def get_game_detail_context(request, game, review_form=None):
 
     if review_form is None:
         review_form = ReviewForm()
+
+    for review in reviews:
+        review.comment_form = CommentForm()
 
     return {
         "game": game,
@@ -183,6 +191,43 @@ def add_review(request, pk):
         context
     )
 
+@login_required(login_url="/login/")
+@require_POST
+def add_comment(request, pk, review_pk):
+    game = get_object_or_404(Game, pk=pk)
+
+    review = get_object_or_404(
+        Review,
+        pk=review_pk,
+        game=game
+    )
+
+    form = CommentForm(request.POST)
+
+    if form.is_valid():
+        comment = form.save(commit=False)
+        comment.review = review
+        comment.user = request.user
+        comment.save()
+
+        messages.success(
+            request,
+            "Your comment has been submitted successfully."
+        )
+
+        return redirect("game_detail", pk=game.pk)
+
+    context = get_game_detail_context(request, game)
+
+    for item in context["reviews"]:
+        if item.pk == review.pk:
+            item.comment_form = form
+
+    return render(
+        request,
+        "games/detail.html",
+        context
+    )
 
 @login_required(login_url="/login/")
 def edit_review(request, pk):
@@ -283,3 +328,66 @@ def add_game(request):
 
     return render(request, "games/add_game.html", {"form": form})
 
+
+@login_required(login_url="/login/")
+def edit_comment(request, pk, review_pk, comment_pk):
+    game = get_object_or_404(Game, pk=pk)
+
+    comment = get_object_or_404(
+        Comment,
+        pk=comment_pk,
+        review__pk=review_pk,
+        review__game=game,
+        user=request.user
+    )
+
+    if request.method == "POST":
+        form = CommentForm(
+            request.POST,
+            instance=comment
+        )
+
+        if form.is_valid():
+            form.save()
+
+            messages.success(
+                request,
+                "Your comment has been updated successfully."
+            )
+
+            return redirect("game_detail", pk=game.pk)
+
+    else:
+        form = CommentForm(instance=comment)
+
+    return render(
+        request,
+        "games/edit_comment.html",
+        {
+            "game": game,
+            "comment": comment,
+            "form": form,
+        }
+    )
+
+@login_required(login_url="/login/")
+@require_POST
+def delete_comment(request, pk, review_pk, comment_pk):
+    game = get_object_or_404(Game, pk=pk)
+
+    comment = get_object_or_404(
+        Comment,
+        pk=comment_pk,
+        review__pk=review_pk,
+        review__game=game,
+        user=request.user
+    )
+
+    comment.delete()
+
+    messages.success(
+        request,
+        "Your comment has been deleted successfully."
+    )
+
+    return redirect("game_detail", pk=game.pk)

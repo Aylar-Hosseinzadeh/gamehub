@@ -5,8 +5,8 @@ from django.contrib.auth.models import User
 from django.test import Client, TestCase
 from django.urls import reverse
 
-from .forms import GameForm
-from .models import Game
+from .forms import GameForm, ReviewForm, CommentForm
+from .models import Game, Review, Comment
 
 
 class GameModelTests(TestCase):
@@ -723,3 +723,165 @@ class DatabaseOptimizationTests(TestCase):
 
             for game in games:
                 list(game.users.all())
+
+
+class CommentTests(TestCase):
+
+    def setUp(self):
+        self.user1 = User.objects.create_user(
+            username="comment_user1",
+            password="testpassword123"
+        )
+
+        self.user2 = User.objects.create_user(
+            username="comment_user2",
+            password="testpassword123"
+        )
+
+        self.game = Game.objects.create(
+            title="Test Game",
+            description="Test description.",
+            release_date=date(2020, 1, 1),
+            developer="Test Developer",
+            publisher="Test Publisher",
+            rating=Decimal("9.0")
+        )
+
+        self.review = Review.objects.create(
+            game=self.game,
+            user=self.user1,
+            body="A great game.",
+            rating=Decimal("9.0")
+        )
+
+        self.comment = Comment.objects.create(
+            review=self.review,
+            user=self.user1,
+            body="My first comment."
+        )
+
+    def test_comment_form_accepts_valid_body(self):
+        form = CommentForm(
+            data={"body": "This is a valid comment."}
+        )
+
+        self.assertTrue(form.is_valid())
+
+    def test_guest_cannot_add_comment(self):
+        response = self.client.post(
+            reverse(
+                "add_comment",
+                args=[self.game.pk, self.review.pk]
+            ),
+            {"body": "Guest comment"}
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Comment.objects.count(), 1)
+
+    def test_authenticated_user_can_add_comment(self):
+        self.client.login(
+            username="comment_user2",
+            password="testpassword123"
+        )
+
+        response = self.client.post(
+            reverse(
+                "add_comment",
+                args=[self.game.pk, self.review.pk]
+            ),
+            {"body": "New comment"}
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Comment.objects.count(), 2)
+
+    def test_owner_can_edit_comment(self):
+        self.client.login(
+            username="comment_user1",
+            password="testpassword123"
+        )
+
+        response = self.client.post(
+            reverse(
+                "edit_comment",
+                args=[
+                    self.game.pk,
+                    self.review.pk,
+                    self.comment.pk
+                ]
+            ),
+            {"body": "Updated comment"}
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+        self.comment.refresh_from_db()
+
+        self.assertEqual(
+            self.comment.body,
+            "Updated comment"
+        )
+
+    def test_user_cannot_edit_another_users_comment(self):
+        self.client.login(
+            username="comment_user2",
+            password="testpassword123"
+        )
+
+        response = self.client.get(
+            reverse(
+                "edit_comment",
+                args=[
+                    self.game.pk,
+                    self.review.pk,
+                    self.comment.pk
+                ]
+            )
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_owner_can_delete_comment(self):
+        self.client.login(
+            username="comment_user1",
+            password="testpassword123"
+        )
+
+        response = self.client.post(
+            reverse(
+                "delete_comment",
+                args=[
+                    self.game.pk,
+                    self.review.pk,
+                    self.comment.pk
+                ]
+            )
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(
+            Comment.objects.filter(pk=self.comment.pk).exists()
+        )
+
+    def test_get_request_cannot_delete_comment(self):
+        self.client.login(
+            username="comment_user1",
+            password="testpassword123"
+        )
+
+        response = self.client.get(
+            reverse(
+                "delete_comment",
+                args=[
+                    self.game.pk,
+                    self.review.pk,
+                    self.comment.pk
+                ]
+            )
+        )
+
+        self.assertEqual(response.status_code, 405)
+        self.assertTrue(
+            Comment.objects.filter(pk=self.comment.pk).exists()
+        )

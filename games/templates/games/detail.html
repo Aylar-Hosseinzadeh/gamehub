@@ -67,6 +67,75 @@
                 {{ review.body|linebreaks }}
             </div>
 
+
+            <div class="comments-section">
+
+                <h4>Comments</h4>
+
+                {% for comment in review.comments.all %}
+
+                    <div class="comment-card">
+
+                        <p>
+                            <strong>{{ comment.user.username }}</strong>
+                        </p>
+
+                        <p>{{ comment.body|linebreaks }}</p>
+
+                        <small>
+                            {{ comment.created_at|date:"M d, Y" }}
+                        </small>
+
+                        {% if user.is_authenticated and comment.user_id == user.id %}
+
+                            <div class="comment-actions">
+
+                                <a href="{% url 'edit_comment' game.pk review.pk comment.pk %}">
+                                    Edit
+                                </a>
+
+                                <form method="POST" action="{% url 'delete_comment' game.pk review.pk comment.pk %}">
+                                    {% csrf_token %}
+                                     <button type="submit">Delete</button>
+                                </form>
+
+                            </div>
+
+                        {% endif %}
+
+                    </div>
+
+                {% empty %}
+
+                    <p>No comments yet.</p>
+
+                {% endfor %}
+
+                {% if user.is_authenticated %}
+
+                    <form method="POST" action="{% url 'add_comment' game.pk review.pk %}">
+
+                        {% csrf_token %}
+
+                        {{ review.comment_form.body }}
+                        {{ review.comment_form.body.errors }}
+
+                        <button type="submit">Add Comment</button>
+
+                    </form>
+
+                {% else %}
+
+                    <p>
+                        <a href="{% url 'login' %}">Login</a>
+                        to comment.
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+
             {% if user.is_authenticated and review.user_id == user.id %}
 
                 <div class="review-actions">
