@@ -55,11 +55,11 @@
 
             <h3>{{ review.user.username }}</h3>
 
-            <p>
+            <p class="review-rating">
                 Rating: {{ review.rating }}/10
             </p>
 
-            <p>
+            <p class="review-date">
                 {{ review.created_at|date:"M d, Y" }}
             </p>
 
@@ -90,13 +90,16 @@
 
                             <div class="comment-actions">
 
-                                <a href="{% url 'edit_comment' game.pk review.pk comment.pk %}">
+                                <a class="action-link" href="{% url 'edit_comment' game.pk review.pk comment.pk %}">
                                     Edit
                                 </a>
 
                                 <form method="POST" action="{% url 'delete_comment' game.pk review.pk comment.pk %}">
                                     {% csrf_token %}
-                                     <button type="submit">Delete</button>
+
+                                    <button type="submit" class="action-button danger-button">
+                                        Delete
+                                    </button>
                                 </form>
 
                             </div>
@@ -113,14 +116,20 @@
 
                 {% if user.is_authenticated %}
 
-                    <form method="POST" action="{% url 'add_comment' game.pk review.pk %}">
+                    <form method="POST" action="{% url 'add_comment' game.pk review.pk %}" class="comment-form">
 
                         {% csrf_token %}
+
+                        <label for="{{ review.comment_form.body.id_for_label }}">
+                            Your Comment
+                        </label>
 
                         {{ review.comment_form.body }}
                         {{ review.comment_form.body.errors }}
 
-                        <button type="submit">Add Comment</button>
+                        <button type="submit" class="action-button">
+                            Add Comment
+                        </button>
 
                     </form>
 
@@ -140,13 +149,16 @@
 
                 <div class="review-actions">
 
-                    <a href="{% url 'edit_review' game.pk %}">
+                    <a class="action-link" href="{% url 'edit_review' game.pk %}">
                         Edit Review
                     </a>
 
                     <form method="POST" action="{% url 'delete_review' game.pk %}">
                         {% csrf_token %}
-                        <button type="submit">Delete Review</button>
+
+                        <button type="submit" class="action-button danger-button">
+                            Delete Review
+                        </button>
                     </form>
 
                 </div>
@@ -173,10 +185,10 @@
 
             <h3>Edit Your Review</h3>
 
-            <form method="POST" action="{% url 'edit_review' game.pk %}">
+            <form method="POST" action="{% url 'edit_review' game.pk %}" class="review-form">
                 {% csrf_token %}
 
-                <div>
+                <div class="form-field">
                     <label for="{{ review_form.body.id_for_label }}">
                         Your Review
                     </label>
@@ -185,7 +197,7 @@
                     {{ review_form.body.errors }}
                 </div>
 
-                <div>
+                <div class="form-field">
                     <label for="{{ review_form.rating.id_for_label }}">
                         Your Rating
                     </label>
@@ -194,7 +206,9 @@
                     {{ review_form.rating.errors }}
                 </div>
 
-                <button type="submit">Save Changes</button>
+                <button type="submit" class="action-button">
+                    Save Changes
+                </button>
             </form>
 
         {% elif user_review %}
@@ -203,10 +217,11 @@
 
         {% else %}
 
-            <form method="POST" action="{% url 'add_review' game.pk %}">
+            <form method="POST" action="{% url 'add_review' game.pk %}" class="review-form">
+
                 {% csrf_token %}
 
-                <div>
+                <div class="form-field">
                     <label for="{{ review_form.body.id_for_label }}">
                         Your Review
                     </label>
@@ -215,7 +230,7 @@
                     {{ review_form.body.errors }}
                 </div>
 
-                <div>
+                <div class="form-field">
                     <label for="{{ review_form.rating.id_for_label }}">
                         Your Rating
                     </label>
@@ -224,7 +239,9 @@
                     {{ review_form.rating.errors }}
                 </div>
 
-                <button type="submit">Submit Review</button>
+                <button type="submit" class="action-button">
+                    Submit Review
+                </button>
             </form>
 
         {% endif %}

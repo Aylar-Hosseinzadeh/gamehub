@@ -426,3 +426,198 @@ a:focus {
     }
 
 }
+
+
+/* ============================= */
+/* Reviews & Comments             */
+/* ============================= */
+
+.reviews-section,
+.review-form-section {
+    max-width: 900px;
+    margin: 48px auto 0;
+}
+
+/* Review Cards */
+
+.review-card {
+    margin-top: 20px;
+    padding: var(--space-card);
+
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+}
+
+.review-card h3 {
+    margin-top: 0;
+    margin-bottom: 12px;
+}
+
+.review-rating {
+    display: inline-block;
+    color: var(--color-accent);
+    font-weight: 600;
+}
+
+.review-date {
+    color: var(--color-muted);
+    font-size: 0.9rem;
+}
+
+.review-body {
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+/* Comments */
+
+.comments-section {
+    margin-top: 24px;
+    padding-top: 20px;
+
+    border-top: 1px solid var(--color-border);
+}
+
+.comments-section h4 {
+    margin-top: 0;
+    margin-bottom: 16px;
+}
+
+.comment-card {
+    margin-top: 12px;
+    padding: 14px;
+
+    background-color: var(--color-surface-hover);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+}
+
+.comment-card p {
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.comment-card p:first-child {
+    margin-top: 0;
+}
+
+.comment-card small {
+    color: var(--color-muted);
+}
+
+/* Review and Comment Actions */
+
+.review-actions,
+.comment-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+
+    margin-top: 16px;
+}
+
+.review-actions form,
+.comment-actions form {
+    margin: 0;
+}
+
+.action-link,
+.action-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 9px 14px;
+
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+
+    font: inherit;
+    font-size: 0.9rem;
+    text-decoration: none;
+
+    cursor: pointer;
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.action-link {
+    color: var(--color-accent);
+    background-color: transparent;
+}
+
+.action-link:visited {
+    color: var(--color-accent);
+}
+
+.action-link:hover {
+    background-color: var(--color-surface-hover);
+    border-color: var(--color-accent);
+}
+
+.action-button {
+    background-color: var(--color-accent);
+    color: var(--color-background);
+    border-color: var(--color-accent);
+}
+
+.action-button:hover {
+    background-color: var(--color-surface-hover);
+    color: var(--color-text);
+}
+
+.danger-button {
+    background-color: transparent;
+    color: #f87171;
+    border-color: #7f3030;
+}
+
+.danger-button:hover {
+    background-color: #3a2025;
+    color: #fca5a5;
+}
+
+/* Comment Form */
+
+.comment-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    margin-top: 18px;
+}
+
+.comment-form label,
+.review-form label {
+    color: var(--color-muted);
+    font-weight: 600;
+}
+
+.comment-form .action-button,
+.review-form .action-button {
+    align-self: flex-start;
+}
+
+/* Review Form */
+
+.review-form-section {
+    padding: var(--space-card);
+
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+}
+
+.review-form-section h2 {
+    margin-top: 0;
+}
+
+.review-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
