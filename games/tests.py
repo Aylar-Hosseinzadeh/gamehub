@@ -188,7 +188,35 @@ class GameDetailViewTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 404)
+    
+    def test_empty_reviews_message_is_displayed(self):
+        response = self.client.get(
+            reverse("game_detail", args=[self.game.pk])
+        )
 
+        self.assertContains(
+            response,
+            "No reviews yet. Be the first to review this game!"
+        )
+
+    def test_empty_comments_message_is_displayed(self):
+        reviewer = User.objects.create_user(
+            username="empty_review_user",
+            password="testpassword123"
+        )
+
+        Review.objects.create(
+            game=self.game,
+            user=reviewer,
+            body="A test review.",
+            rating=Decimal("9.0")
+        )
+
+        response = self.client.get(
+            reverse("game_detail", args=[self.game.pk])
+        )
+
+        self.assertContains(response, "No comments yet.")
 
 class GameURLTests(TestCase):
 
@@ -1083,6 +1111,10 @@ class CommentTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(Comment.objects.count(), 1)
 
+        self.assertContains(
+            response,
+            "This field is required.")
+
     def test_put_request_cannot_edit_comment(self):
         self.client.login(
             username="comment_user1",
@@ -1102,7 +1134,26 @@ class CommentTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 405)
+    
+    def test_success_message_displayed_after_comment_submission(self):
+        self.client.login(
+            username="comment_user2",
+            password="testpassword123"
+        )
 
+        response = self.client.post(
+            reverse(
+                "add_comment",
+                args=[self.game.pk, self.review.pk]
+            ),
+            {"body": "A newly submitted comment."},
+            follow=True
+        )
+
+        self.assertContains(
+            response,
+            "Your comment has been submitted successfully."
+        )
 
 class ReviewSecurityTests(TestCase):
 
@@ -1268,6 +1319,10 @@ class ReviewSecurityTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(Review.objects.count(), 1)
 
+        self.assertContains(
+            response,
+            "Ensure this value is less than or equal to 10.")
+
     def test_put_request_cannot_edit_review(self):
         self.client.login(
             username="review_owner",
@@ -1281,3 +1336,22 @@ class ReviewSecurityTests(TestCase):
 
         self.assertEqual(response.status_code, 405)
 
+    def test_success_message_displayed_after_review_submission(self):
+        self.client.login(
+            username="review_other",
+            password="testpassword123"
+        )
+
+        response = self.client.post(
+            reverse("add_review", args=[self.game.pk]),
+            {
+                "body": "A newly submitted review.",
+                "rating": "8.5",
+            },
+            follow=True
+        )
+
+        self.assertContains(
+            response,
+            "Your review has been submitted successfully."
+        )
