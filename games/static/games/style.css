@@ -621,3 +621,57 @@ a:focus {
     gap: 18px;
 }
 
+
+/* ============================= */
+/* Reviews & Comments - Mobile   */
+/* ============================= */
+
+@media (max-width: 600px) {
+
+    .game-detail h1 {
+        font-size: 1.6rem;
+    }
+
+    .game-meta {
+        gap: 8px;
+    }
+
+    .review-card {
+        padding: 14px;
+    }
+
+    .comments-section {
+        margin-top: 20px;
+        padding-top: 16px;
+    }
+
+    .comment-card {
+        padding: 12px;
+    }
+
+    .review-actions,
+    .comment-actions {
+        gap: 8px;
+    }
+
+    .review-actions form,
+    .comment-actions form {
+        margin: 0;
+    }
+
+    .action-link,
+    .action-button {
+        padding: 10px 12px;
+        font-size: 0.9rem;
+    }
+
+    .comment-form .action-button,
+    .review-form .action-button {
+        width: 100%;
+        align-self: stretch;
+    }
+
+    .review-form-section {
+        padding: 16px;
+    }
+}
