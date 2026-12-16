@@ -319,7 +319,8 @@ a:focus {
 /* Form Errors */
 
 .form-field .errorlist,
-.form-page .errorlist {
+.form-page .errorlist,
+.comment-form .errorlist {
     margin: 0;
     padding-left: 20px;
     color: #f87171;
