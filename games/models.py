@@ -85,4 +85,42 @@ class Comment(models.Model):
     def __str__(self):
         return f"Comment by {self.user} on {self.review}"
 
+class Profile(models.Model):
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="profile"
+    )
+
+    display_name = models.CharField(
+        max_length=50,
+        blank=True
+    )
+
+    bio = models.TextField(
+        max_length=500,
+        blank=True
+    )
+
+    avatar = models.ImageField(
+        upload_to="profile_avatars/",
+        blank=True,
+        null=True
+    )
+
+    is_library_public = models.BooleanField(
+        default=False
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    def __str__(self):
+        return f"{self.user.get_username()}'s profile"
 

@@ -6,7 +6,7 @@ from django.test import Client, TestCase
 from django.urls import reverse
 
 from .forms import GameForm, ReviewForm, CommentForm
-from .models import Game, Review, Comment
+from .models import Game, Review, Comment, Profile
 
 
 class GameModelTests(TestCase):
@@ -32,6 +32,57 @@ class GameModelTests(TestCase):
     def test_game_timestamps(self):
         self.assertIsNotNone(self.game.created_at)
         self.assertIsNotNone(self.game.updated_at)
+
+class ProfileModelTests(TestCase):
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="profile_user",
+            password="testpassword123"
+        )
+
+        self.profile = Profile.objects.create(
+            user=self.user,
+            display_name="Aylar",
+            bio="I love video games."
+        )
+
+    def test_profile_creation(self):
+        self.assertEqual(
+            self.profile.user,
+            self.user
+        )
+
+    def test_profile_str(self):
+        self.assertEqual(
+            str(self.profile),
+            "profile_user's profile"
+        )
+
+    def test_profile_one_to_one_relationship(self):
+        self.assertEqual(
+            self.user.profile,
+            self.profile
+        )
+
+    def test_library_is_private_by_default(self):
+        profile = Profile.objects.create(
+            user=User.objects.create_user(
+                username="private_user",
+                password="testpassword123"
+            )
+        )
+
+        self.assertFalse(profile.is_library_public)
+
+    def test_profile_timestamps(self):
+        self.assertIsNotNone(self.profile.created_at)
+        self.assertIsNotNone(self.profile.updated_at)
+
+    def test_profile_optional_fields(self):
+        self.assertEqual(self.profile.display_name, "Aylar")
+        self.assertEqual(self.profile.bio, "I love video games.")
+        self.assertFalse(self.profile.avatar)
 
 class HomeViewTests(TestCase):
     
