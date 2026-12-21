@@ -1,37 +1,20 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GameHub</title>
 
-    <link rel="stylesheet" href="{% static 'games/style.css' %}">
-</head>
-<body>
+{% extends "games/base.html" %}
 
-    <nav>
-        <a href="{% url 'home' %}">Home</a>
-        <a href="{% url 'game_list' %}">Games</a>
-    </nav>
-    
-    <header class="site-header">
-        <h1>GameHub</h1>
-    </header>
+{% block content %}
 
-    <main>
-        <section>
-            <h2>Welcome to GameHub</h2>
+<section class="home-section">
 
-            <p>
-                Discover games and build your personal library.
-            </p>
+    <h2>Welcome to GameHub</h2>
 
-            <a href="{% url 'game_list' %}">
-                Browse Games
-            </a>
-        </section>
-    </main>
-    
-</body>
-</html>
+    <p>
+        Discover games and build your personal library.
+    </p>
+
+    <a href="{% url 'game_list' %}" class="action-link">
+        Browse Games
+    </a>
+
+</section>
+
+{% endblock %}

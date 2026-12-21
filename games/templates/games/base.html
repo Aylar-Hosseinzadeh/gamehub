@@ -19,9 +19,11 @@
         <div class="nav-account">
             {% if user.is_authenticated %}
                 <span class="nav-username">{{ user.username }}</span>
-                <form method="POST" action="{% url 'logout' %}">
+                <form method="POST" action="{% url 'logout' %}" class="nav-logout-form">
                     {% csrf_token %}
-                    <button type="submit">Logout</button>
+                    <button type="submit" class="action-button">
+                        Logout
+                    </button>
                 </form>
             {% else %}
                 <a href="{% url 'login' %}">Login</a>
