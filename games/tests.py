@@ -33,6 +33,7 @@ class GameModelTests(TestCase):
         self.assertIsNotNone(self.game.created_at)
         self.assertIsNotNone(self.game.updated_at)
 
+
 class ProfileModelTests(TestCase):
 
     def setUp(self):
@@ -41,17 +42,14 @@ class ProfileModelTests(TestCase):
             password="testpassword123"
         )
 
-        self.profile = Profile.objects.create(
-            user=self.user,
-            display_name="Aylar",
-            bio="I love video games."
-        )
+        self.profile = self.user.profile
+
+        self.profile.display_name = "Aylar"
+        self.profile.bio = "I love video games."
+        self.profile.save()
 
     def test_profile_creation(self):
-        self.assertEqual(
-            self.profile.user,
-            self.user
-        )
+        self.assertEqual(self.profile.user, self.user)
 
     def test_profile_str(self):
         self.assertEqual(
@@ -60,29 +58,81 @@ class ProfileModelTests(TestCase):
         )
 
     def test_profile_one_to_one_relationship(self):
-        self.assertEqual(
-            self.user.profile,
-            self.profile
-        )
+        self.assertEqual(self.user.profile, self.profile)
 
     def test_library_is_private_by_default(self):
-        profile = Profile.objects.create(
-            user=User.objects.create_user(
-                username="private_user",
-                password="testpassword123"
-            )
+        user = User.objects.create_user(
+            username="private_user",
+            password="testpassword123"
         )
 
-        self.assertFalse(profile.is_library_public)
+        self.assertFalse(user.profile.is_library_public)
 
     def test_profile_timestamps(self):
         self.assertIsNotNone(self.profile.created_at)
         self.assertIsNotNone(self.profile.updated_at)
 
     def test_profile_optional_fields(self):
-        self.assertEqual(self.profile.display_name, "Aylar")
-        self.assertEqual(self.profile.bio, "I love video games.")
-        self.assertFalse(self.profile.avatar)
+        user = User.objects.create_user(
+            username="empty_profile_user",
+            password="testpassword123"
+        )
+
+        profile = user.profile
+
+        self.assertEqual(profile.display_name, "")
+        self.assertEqual(profile.bio, "")
+        self.assertFalse(profile.avatar)
+
+class ProfileSignalTests(TestCase):
+
+    def test_profile_is_created_automatically(self):
+        user = User.objects.create_user(
+            username="signal_user",
+            password="testpassword123"
+        )
+
+        self.assertTrue(
+            Profile.objects.filter(user=user).exists()
+        )
+
+        self.assertEqual(
+            Profile.objects.filter(user=user).count(),
+            1
+        )
+
+    def test_updating_user_does_not_create_another_profile(self):
+        user = User.objects.create_user(
+            username="update_user",
+            password="testpassword123"
+        )
+
+        user.first_name = "Aylar"
+        user.save()
+
+        self.assertEqual(
+            Profile.objects.filter(user=user).count(),
+            1
+        )
+
+    def test_existing_profile_is_not_overwritten(self):
+        user = User.objects.create_user(
+            username="preserve_user",
+            password="testpassword123"
+        )
+
+        user.profile.display_name = "My Display Name"
+        user.profile.save()
+
+        user.first_name = "Updated"
+        user.save()
+
+        user.profile.refresh_from_db()
+
+        self.assertEqual(
+            user.profile.display_name,
+            "My Display Name"
+        )
 
 class HomeViewTests(TestCase):
     
