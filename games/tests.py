@@ -319,6 +319,31 @@ class GameDetailViewTests(TestCase):
 
         self.assertContains(response, "No comments yet.")
 
+    def test_review_author_links_to_profile(self):
+        reviewer = User.objects.create_user(
+            username="review_author",
+            password="testpassword123"
+        )
+
+        Review.objects.create(
+            game=self.game,
+            user=reviewer,
+            body="A test review.",
+            rating=Decimal("9.0")
+        )
+
+        response = self.client.get(
+            reverse("game_detail", args=[self.game.pk])
+        )
+
+        profile_url = reverse(
+            "profile_detail",
+            args=["review_author"]
+        )
+
+        self.assertContains(response, f'href="{profile_url}"')
+        self.assertContains(response, "review_author")
+
 class GameURLTests(TestCase):
 
     def test_home_url(self):
@@ -579,7 +604,6 @@ class AddGameAuthorizationTests(TestCase):
             Game.objects.filter(title="Hollow Knight").exists()
         )
 
-    
 class CSRFSecurityTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
@@ -788,7 +812,6 @@ class CSRFSecurityTests(TestCase):
 
         self.assertEqual(response.status_code, 403)
 
-
 class GameInputValidationTests(TestCase):
     
     def setUp(self):
@@ -887,7 +910,6 @@ class GameInputValidationTests(TestCase):
         self.assertFalse(form.is_valid())
         self.assertIn("rating", form.errors)
 
-
 class DatabaseOptimizationTests(TestCase):
     
     def setUp(self):
@@ -948,7 +970,6 @@ class DatabaseOptimizationTests(TestCase):
 
             for game in games:
                 list(game.users.all())
-
 
 class CommentTests(TestCase):
 
@@ -1455,4 +1476,241 @@ class ReviewSecurityTests(TestCase):
         self.assertContains(
             response,
             "Your review has been submitted successfully."
+        )
+
+class ProfileDetailViewTests(TestCase):
+
+    def setUp(self):
+        self.owner = User.objects.create_user(
+            username="profile_owner",
+            password="testpassword123"
+        )
+
+        self.other_user = User.objects.create_user(
+            username="other_user",
+            password="testpassword123"
+        )
+
+        self.profile = self.owner.profile
+
+        self.profile.display_name = "Aylar"
+        self.profile.bio = "I love video games."
+        self.profile.save()
+
+        self.review_game = Game.objects.create(
+            title="Review Game",
+            description="A test game.",
+            release_date=date(2020, 1, 1),
+            developer="Test Studio",
+            publisher="Test Publisher",
+            rating=Decimal("9.0")
+        )
+
+        self.library_game = Game.objects.create(
+            title="Library Only Game",
+            description="A library test game.",
+            release_date=date(2021, 1, 1),
+            developer="Test Studio",
+            publisher="Test Publisher",
+            rating=Decimal("8.5")
+        )
+
+        Review.objects.create(
+            game=self.review_game,
+            user=self.owner,
+            body="A thoughtful review.",
+            rating=Decimal("9.0")
+        )
+
+        self.owner.games.add(self.library_game)
+
+        self.url = reverse(
+            "profile_detail",
+            args=["profile_owner"]
+        )
+
+    def test_profile_displays_public_information_and_reviews(self):
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertContains(response, "Aylar")
+        self.assertContains(response, "@profile_owner")
+        self.assertContains(response, "I love video games.")
+        self.assertContains(response, "A thoughtful review.")
+        self.assertContains(response, "Review Game")
+
+    def test_private_library_is_hidden_from_guest(self):
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertContains(
+            response,
+            "This user's game library is private."
+        )
+
+        self.assertNotContains(
+            response,
+            "Library Only Game"
+        )
+
+    def test_owner_can_view_private_library(self):
+        self.client.force_login(self.owner)
+
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertContains(
+            response,
+            "Library Only Game"
+        )
+
+    def test_other_user_cannot_view_private_library(self):
+        self.client.force_login(self.other_user)
+
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertNotContains(
+            response,
+            "Library Only Game"
+        )
+
+    def test_guest_can_view_public_library(self):
+        self.profile.is_library_public = True
+        self.profile.save()
+
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertContains(
+            response,
+            "Library Only Game"
+        )
+
+    def test_other_user_can_view_public_library(self):
+        self.profile.is_library_public = True
+        self.profile.save()
+
+        self.client.force_login(self.other_user)
+
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertContains(
+            response,
+            "Library Only Game"
+        )
+
+    def test_nonexistent_profile_returns_404(self):
+        response = self.client.get(
+            reverse(
+                "profile_detail",
+                args=["unknown_user"]
+            )
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_profile_url(self):
+        self.assertEqual(
+            self.url,
+            "/profiles/profile_owner/"
+        )
+    
+    def test_library_is_paginated(self):
+        self.owner.games.add(
+            Game.objects.create(
+                title="A Game",
+                description="Test",
+                release_date=date(2022, 1, 1),
+                developer="Studio",
+                publisher="Publisher",
+                rating=Decimal("8.0")
+            ),
+            Game.objects.create(
+                title="B Game",
+                description="Test",
+                release_date=date(2022, 1, 1),
+                developer="Studio",
+                publisher="Publisher",
+                rating=Decimal("8.0")
+            )
+        )
+
+        self.client.force_login(self.owner)
+
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+
+        library = response.context["library"]
+
+        self.assertEqual(library.paginator.count, 3)
+        self.assertEqual(library.paginator.num_pages, 2)
+        self.assertEqual(len(library), 2)
+
+    def test_library_second_page(self):
+        self.owner.games.add(
+            Game.objects.create(
+                title="A Game",
+                description="Test",
+                release_date=date(2022, 1, 1),
+                developer="Studio",
+                publisher="Publisher",
+                rating=Decimal("8.0")
+            ),
+            Game.objects.create(
+                title="B Game",
+                description="Test",
+                release_date=date(2022, 1, 1),
+                developer="Studio",
+                publisher="Publisher",
+                rating=Decimal("8.0")
+            )
+        )
+
+        self.client.force_login(self.owner)
+
+        response = self.client.get(
+            self.url + "?page=2"
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        library = response.context["library"]
+
+        self.assertEqual(library.number, 2)
+        self.assertEqual(len(library), 1)
+        self.assertEqual(
+            library.object_list[0].title,
+            "Library Only Game"
+    )
+
+    def test_private_library_has_no_pagination(self):
+        response = self.client.get(self.url)
+
+        self.assertIsNone(
+            response.context["library"]
+        )
+
+        self.assertNotContains(
+            response,
+            "Page 1 of"
+        )
+
+    def test_review_game_title_links_to_game_detail(self):
+        response = self.client.get(self.url)
+
+        self.assertContains(
+            response,
+            reverse(
+                "game_detail",
+                args=[self.review_game.pk]
+            )
         )

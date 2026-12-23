@@ -53,7 +53,18 @@
 
         <article class="review-card">
 
-            <h3>{{ review.user.username }}</h3>
+            <h3>
+                <a href="{% url 'profile_detail' review.user.username %}">
+                    {{ review.user.username }}
+                </a>
+            </h3>
+
+            <p class="review-author">
+                By
+                <a href="{% url 'profile_detail' review.user.username %}">
+                    {{ review.user.username }}
+                </a>
+            </p>
 
             <p class="review-rating">
                 Rating: {{ review.rating }}/10

@@ -10,7 +10,7 @@ from django.views.decorators.http import require_POST, require_http_methods
 from django.db import IntegrityError, transaction
 
 from .forms import GameForm, ReviewForm, CommentForm
-from .models import Game, Review, Comment
+from .models import Game, Review, Comment, Profile
 
 def game_list(request):
     search_query = request.GET.get("search")
@@ -78,6 +78,52 @@ def game_list(request):
 
 def home(request):
     return render(request, "games/home.html")
+
+def profile_detail(request, username):
+    profile = get_object_or_404(
+        Profile.objects.select_related("user"),
+        user__username=username
+    )
+
+    is_owner = (
+        request.user.is_authenticated
+        and request.user.pk == profile.user_id
+    )
+
+    can_view_library = (
+        is_owner or profile.is_library_public
+    )
+
+    reviews = (
+        profile.user.game_reviews
+        .select_related("game")
+        .order_by("-created_at")
+    )
+
+    library = None
+
+    if can_view_library:
+        library_queryset = profile.user.games.order_by(
+            "title", "pk"
+        )
+
+        paginator = Paginator(library_queryset, 2)
+
+        library = paginator.get_page(
+            request.GET.get("page")
+        )
+
+    return render(
+        request,
+        "games/profile_detail.html",
+        {
+            "profile": profile,
+            "reviews": reviews,
+            "library": library,
+            "is_owner": is_owner,
+            "can_view_library": can_view_library,
+        }
+    )
 
 def login_view(request):
     if request.method == "POST":

@@ -1,0 +1,131 @@
+
+{% extends "games/base.html" %}
+
+{% block content %}
+
+<section class="profile-header">
+
+    <h2>
+        {{ profile.display_name|default:profile.user.username }}
+    </h2>
+
+    <p>
+        @{{ profile.user.username }}
+    </p>
+
+    {% if profile.bio %}
+        <div class="profile-bio">
+            {{ profile.bio|linebreaks }}
+        </div>
+    {% else %}
+        <p>No bio available.</p>
+    {% endif %}
+
+    <p>
+        Member since:
+        {{ profile.user.date_joined|date:"M d, Y" }}
+    </p>
+
+    {% if is_owner %}
+        <p>This is your profile.</p>
+    {% endif %}
+
+</section>
+
+<section class="profile-library">
+
+    <h2>Game Library</h2>
+
+    {% if can_view_library %}
+
+        {% for game in library %}
+
+            <article class="library-game">
+
+                <h3>
+                    <a href="{% url 'game_detail' game.pk %}">
+                        {{ game.title }}
+                    </a>
+                </h3>
+
+                <p>
+                    Developer: {{ game.developer }}
+                </p>
+
+            </article>
+
+        {% empty %}
+
+            <p>This library is currently empty.</p>
+
+        {% endfor %}
+
+        {% if library.has_other_pages %}
+
+            <div class="pagination">
+
+                {% if library.has_previous %}
+                    <a href="?page={{ library.previous_page_number }}">
+                        Previous
+                    </a>
+                {% endif %}
+
+                <span>
+                    Page {{ library.number }} of {{ library.paginator.num_pages }}
+                </span>
+
+                {% if library.has_next %}
+                    <a href="?page={{ library.next_page_number }}">
+                        Next
+                    </a>
+                {% endif %}
+
+            </div>
+
+        {% endif %}
+
+    {% else %}
+
+        <p>This user's game library is private.</p>
+
+    {% endif %}
+
+</section>
+
+<section class="profile-reviews">
+
+    <h2>Reviews</h2>
+
+    {% for review in reviews %}
+
+        <article class="review-card">
+
+            <h3>
+                <a href="{% url 'game_detail' review.game.pk %}">
+                    {{ review.game.title }}
+                </a>
+            </h3>
+
+            <p class="review-rating">
+                Rating: {{ review.rating }}/10
+            </p>
+
+            <p class="review-date">
+                {{ review.created_at|date:"M d, Y" }}
+            </p>
+
+            <div class="review-body">
+                {{ review.body|linebreaks }}
+            </div>
+
+        </article>
+
+    {% empty %}
+
+        <p>This user hasn't written any reviews yet.</p>
+
+    {% endfor %}
+
+</section>
+
+{% endblock %}

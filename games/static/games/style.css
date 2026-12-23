@@ -462,9 +462,10 @@ a:focus {
     margin: 48px auto 0;
 }
 
-/* Review Cards */
+/* Review and Library Cards */
 
-.review-card {
+.review-card,
+.library-game {
     margin-top: 20px;
     padding: var(--space-card);
 
@@ -473,7 +474,8 @@ a:focus {
     border-radius: var(--radius-card);
 }
 
-.review-card h3 {
+.review-card h3,
+.library-game h3 {
     margin-top: 0;
     margin-bottom: 12px;
 }
@@ -492,42 +494,6 @@ a:focus {
 .review-body {
     line-height: 1.7;
     overflow-wrap: anywhere;
-}
-
-/* Comments */
-
-.comments-section {
-    margin-top: 24px;
-    padding-top: 20px;
-
-    border-top: 1px solid var(--color-border);
-}
-
-.comments-section h4 {
-    margin-top: 0;
-    margin-bottom: 16px;
-}
-
-.comment-card {
-    margin-top: 12px;
-    padding: 14px;
-
-    background-color: var(--color-surface-hover);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
-}
-
-.comment-card p {
-    line-height: 1.6;
-    overflow-wrap: anywhere;
-}
-
-.comment-card p:first-child {
-    margin-top: 0;
-}
-
-.comment-card small {
-    color: var(--color-muted);
 }
 
 /* Review and Comment Actions */
