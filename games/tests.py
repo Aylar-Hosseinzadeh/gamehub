@@ -1714,3 +1714,86 @@ class ProfileDetailViewTests(TestCase):
                 args=[self.review_game.pk]
             )
         )
+
+    def test_guest_cannot_access_edit_profile(self):
+        url = reverse(
+            "edit_profile",
+            args=["profile_owner"]
+        )
+
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login/", response.url)
+
+    def test_owner_can_update_profile(self):
+        self.client.force_login(self.owner)
+
+        url = reverse(
+            "edit_profile",
+            args=["profile_owner"]
+        )
+
+        response = self.client.post(
+            url,
+            {
+                "display_name": "Updated Name",
+                "bio": "My updated bio."
+            }
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+        self.profile.refresh_from_db()
+
+        self.assertEqual(
+            self.profile.display_name,
+            "Updated Name"
+        )
+
+        self.assertEqual(
+            self.profile.bio,
+            "My updated bio."
+        )
+
+    def test_other_user_cannot_access_edit_profile(self):
+        self.client.force_login(self.other_user)
+
+        url = reverse(
+            "edit_profile",
+            args=["profile_owner"]
+        )
+
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_other_user_cannot_update_profile(self):
+        self.client.force_login(self.other_user)
+
+        url = reverse(
+            "edit_profile",
+            args=["profile_owner"]
+        )
+
+        response = self.client.post(
+            url,
+            {
+                "display_name": "Hacked Name",
+                "bio": "Unauthorized change."
+            }
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+        self.profile.refresh_from_db()
+
+        self.assertEqual(
+            self.profile.display_name,
+            "Aylar"
+        )
+
+        self.assertEqual(
+            self.profile.bio,
+            "I love video games."
+        )

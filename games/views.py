@@ -8,8 +8,9 @@ from django.core.paginator import Paginator
 from django.shortcuts import render, get_object_or_404, redirect
 from django.views.decorators.http import require_POST, require_http_methods
 from django.db import IntegrityError, transaction
+from django.http import HttpResponseForbidden
 
-from .forms import GameForm, ReviewForm, CommentForm
+from .forms import GameForm, ReviewForm, CommentForm, ProfileForm
 from .models import Game, Review, Comment, Profile
 
 def game_list(request):
@@ -439,3 +440,43 @@ def delete_comment(request, pk, review_pk, comment_pk):
     )
 
     return redirect("game_detail", pk=game.pk)
+
+@login_required
+def edit_profile(request, username):
+    profile = get_object_or_404(
+        Profile,
+        user__username=username
+    )
+
+    if request.user.pk != profile.user_id:
+        return HttpResponseForbidden(
+            "You are not allowed to edit this profile."
+        )
+
+    if request.method == "POST":
+        form = ProfileForm(
+            request.POST,
+            instance=profile
+        )
+
+        if form.is_valid():
+            form.save()
+            messages.success(
+                request,
+                "Your profile has been updated successfully."
+            )
+            return redirect(
+                "profile_detail",
+                username=profile.user.username
+            )
+    else:
+        form = ProfileForm(instance=profile)
+
+    return render(
+        request,
+        "games/edit_profile.html",
+        {
+            "form": form,
+            "profile": profile,
+        }
+    )

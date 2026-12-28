@@ -55,4 +55,10 @@ urlpatterns = [
         views.remove_from_library,
         name='remove_from_library',
     ),
+
+    path(
+        "profiles/<str:username>/edit/",
+        views.edit_profile,
+        name="edit_profile"
+    ),
 ]

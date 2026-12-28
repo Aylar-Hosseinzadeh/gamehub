@@ -1,5 +1,5 @@
 from django import forms
-from .models import Game, Review, Comment
+from .models import Game, Review, Comment, Profile
 
 class GameForm(forms.ModelForm):
 
@@ -74,6 +74,31 @@ class CommentForm(forms.ModelForm):
                     "class": "form-input",
                     "rows": 3,
                     "placeholder": "Write a comment...",
+                }
+            ),
+        }
+
+class ProfileForm(forms.ModelForm):
+    
+    class Meta:
+        model = Profile
+        fields = [
+            "display_name",
+            "bio",
+        ]
+
+        widgets = {
+            "display_name": forms.TextInput(
+                attrs={
+                    "class": "form-input",
+                    "placeholder": "Enter your display name...",
+                }
+            ),
+            "bio": forms.Textarea(
+                attrs={
+                    "class": "form-input",
+                    "rows": 5,
+                    "placeholder": "Tell us about yourself...",
                 }
             ),
         }
