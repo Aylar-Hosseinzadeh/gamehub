@@ -706,3 +706,130 @@ a:focus {
     outline: 2px solid var(--color-accent);
     outline-offset: 3px;
 }
+
+/* ============================= */
+/* Profile Navigation Avatar     */
+/* ============================= */
+
+.nav-profile-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+}
+
+.nav-avatar,
+.nav-avatar-placeholder {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.nav-avatar-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-surface-hover);
+    border: 1px solid var(--color-border);
+    color: var(--color-accent);
+    font-weight: 700;
+}
+
+/* ============================= */
+/* Profile Header                */
+/* ============================= */
+
+.profile-header {
+    max-width: 900px;
+    margin: 0 auto 36px;
+    padding: 28px;
+
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+}
+
+.profile-identity {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.profile-avatar,
+.profile-avatar-placeholder {
+    width: 104px;
+    height: 104px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.profile-avatar-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background-color: var(--color-surface-hover);
+    border: 1px solid var(--color-border);
+
+    color: var(--color-accent);
+    font-size: 2.5rem;
+    font-weight: 700;
+}
+
+.profile-identity-info h2 {
+    margin: 0 0 8px;
+}
+
+.profile-username,
+.profile-member-date {
+    color: var(--color-muted);
+    margin: 6px 0;
+}
+
+.profile-about {
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid var(--color-border);
+}
+
+.profile-about h3 {
+    margin-top: 0;
+}
+
+.profile-bio {
+    color: var(--color-muted);
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+.profile-empty-bio {
+    color: var(--color-muted);
+    font-style: italic;
+}
+
+/* Profile Mobile */
+
+@media (max-width: 600px) {
+
+    .profile-header {
+        padding: 20px;
+    }
+
+    .profile-identity {
+        align-items: flex-start;
+        gap: 16px;
+    }
+
+    .profile-avatar,
+    .profile-avatar-placeholder {
+        width: 76px;
+        height: 76px;
+    }
+
+    .profile-identity-info h2 {
+        font-size: 1.3rem;
+    }
+}
+

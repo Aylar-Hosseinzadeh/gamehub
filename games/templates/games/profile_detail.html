@@ -3,34 +3,69 @@
 
 {% block content %}
 
+
 <section class="profile-header">
 
-    <h2>
-        {{ profile.display_name|default:profile.user.username }}
-    </h2>
+    <div class="profile-identity">
 
-    <p>
-        @{{ profile.user.username }}
-    </p>
+        {% if profile.avatar %}
+            <img
+                src="{{ profile.avatar.url }}"
+                alt="{{ profile.user.username }}'s avatar"
+                class="profile-avatar"
+            >
+        {% else %}
+            <div class="profile-avatar-placeholder">
+                {{ profile.user.username|first|upper }}
+            </div>
+        {% endif %}
 
-    {% if profile.bio %}
-        <div class="profile-bio">
-            {{ profile.bio|linebreaks }}
+        <div class="profile-identity-info">
+
+            <h2>
+                {{ profile.display_name|default:profile.user.username }}
+            </h2>
+
+            <p class="profile-username">
+                @{{ profile.user.username }}
+            </p>
+
+            <p class="profile-member-date">
+                Member since:
+                {{ profile.user.date_joined|date:"M d, Y" }}
+            </p>
+
         </div>
-    {% else %}
-        <p>No bio available.</p>
-    {% endif %}
 
-    <p>
-        Member since:
-        {{ profile.user.date_joined|date:"M d, Y" }}
-    </p>
+    </div>
 
     {% if is_owner %}
-        <p>This is your profile.</p>
+        <a
+            href="{% url 'edit_profile' profile.user.username %}"
+            class="action-link"
+        >
+            Edit Profile
+        </a>
     {% endif %}
 
+    <div class="profile-about">
+
+        <h3>About Me</h3>
+
+        {% if profile.bio %}
+            <div class="profile-bio">
+                {{ profile.bio|linebreaks }}
+            </div>
+        {% else %}
+            <p class="profile-empty-bio">
+                No bio available.
+            </p>
+        {% endif %}
+
+    </div>
+
 </section>
+
 
 <section class="profile-library">
 

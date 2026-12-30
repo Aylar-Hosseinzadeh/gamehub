@@ -1,5 +1,6 @@
 from django import forms
 from .models import Game, Review, Comment, Profile
+from PIL import Image, UnidentifiedImageError
 
 class GameForm(forms.ModelForm):
 
@@ -85,6 +86,7 @@ class ProfileForm(forms.ModelForm):
         fields = [
             "display_name",
             "bio",
+            "avatar",
         ]
 
         widgets = {
@@ -101,4 +103,51 @@ class ProfileForm(forms.ModelForm):
                     "placeholder": "Tell us about yourself...",
                 }
             ),
+            "avatar": forms.ClearableFileInput(
+                attrs={
+                    "class": "form-input",
+                    "accept": "image/jpeg,image/png,image/webp",
+                }
+            ),
         }
+
+    def clean_avatar(self):
+        avatar = self.cleaned_data.get("avatar")
+
+        if not avatar:
+            return avatar
+
+        if avatar.size > 2 * 1024 * 1024:
+            raise forms.ValidationError(
+                "Image size must not exceed 2 MB."
+            )
+
+        try:
+            avatar.seek(0)
+
+            with Image.open(avatar) as image:
+                allowed_formats = ["JPEG", "PNG", "WEBP"]
+ 
+                if image.format not in allowed_formats:
+                    raise forms.ValidationError(
+                        "Only JPEG, PNG, and WebP images are allowed."
+                    )
+
+                image.verify()
+
+        except forms.ValidationError:
+            raise
+
+        except (
+            UnidentifiedImageError,
+            OSError,
+            Image.DecompressionBombError,
+        ):
+            raise forms.ValidationError(
+                "Please upload a valid JPEG, PNG, or WebP image."
+            )
+
+        finally:
+            avatar.seek(0)
+
+        return avatar

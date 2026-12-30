@@ -1,13 +1,19 @@
+import tempfile
+import shutil
+
 from datetime import date
 from decimal import Decimal
 
+from io import BytesIO
+from PIL import Image
+
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.contrib.auth.models import User
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
-from .forms import GameForm, ReviewForm, CommentForm
+from .forms import GameForm, ReviewForm, CommentForm, ProfileForm
 from .models import Game, Review, Comment, Profile
-
 
 class GameModelTests(TestCase):
     
@@ -1476,6 +1482,305 @@ class ReviewSecurityTests(TestCase):
         self.assertContains(
             response,
             "Your review has been submitted successfully."
+        )
+
+class ProfileFormTests(TestCase):
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="avatar_test_user",
+            password="testpassword123"
+        )
+
+        self.profile = self.user.profile
+
+    def create_test_image(self, image_format="PNG"):
+        image_file = BytesIO()
+
+        Image.new(
+            "RGB",
+            (100, 100),
+            color="purple"
+        ).save(image_file, format=image_format)
+
+        image_file.seek(0)
+
+        extension = image_format.lower()
+
+        if extension == "jpeg":
+            extension = "jpg"
+
+        return SimpleUploadedFile(
+            f"test_avatar.{extension}",
+            image_file.read(),
+            content_type=f"image/{extension}"
+        )
+
+    def create_form(self, avatar):
+        return ProfileForm(
+            data={
+                "display_name": "Test User",
+                "bio": "Testing avatar validation."
+            },
+            files={
+                "avatar": avatar
+            },
+            instance=self.profile
+        )
+
+    def test_valid_jpeg_is_accepted(self):
+        form = self.create_form(
+            self.create_test_image("JPEG")
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_valid_png_is_accepted(self):
+        form = self.create_form(
+            self.create_test_image("PNG")
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_valid_webp_is_accepted(self):
+        form = self.create_form(
+            self.create_test_image("WEBP")
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_file_larger_than_2_mb_is_rejected(self):
+        large_file = SimpleUploadedFile(
+            "large_avatar.jpg",
+            b"x" * (2 * 1024 * 1024 + 1),
+            content_type="image/jpeg"
+        )
+
+        form = self.create_form(large_file)
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("avatar", form.errors)
+
+    def test_fake_image_file_is_rejected(self):
+        fake_file = SimpleUploadedFile(
+            "fake_avatar.jpg",
+            b"This is not an image.",
+            content_type="image/jpeg"
+        )
+
+        form = self.create_form(fake_file)
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("avatar", form.errors)
+
+    def test_corrupted_image_is_rejected(self):
+        corrupted_file = SimpleUploadedFile(
+            "corrupted.png",
+            b"\x89PNG\r\n\x1a\ninvalid image data",
+            content_type="image/png"
+        )
+
+        form = self.create_form(corrupted_file)
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("avatar", form.errors)
+
+    def test_gif_image_is_rejected(self):
+        form = self.create_form(
+            self.create_test_image("GIF")
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("avatar", form.errors)
+
+class AvatarLifecycleTests(TestCase):
+
+    def setUp(self):
+        self.temp_media = tempfile.mkdtemp()
+
+        self.media_override = override_settings(
+            MEDIA_ROOT=self.temp_media
+        )
+        self.media_override.enable()
+
+        self.user = User.objects.create_user(
+            username="avatar_owner",
+            password="testpassword123"
+        )
+
+        self.profile = self.user.profile
+
+        self.url = reverse(
+            "edit_profile",
+            args=["avatar_owner"]
+        )
+
+        self.client.force_login(self.user)
+
+    def tearDown(self):
+        self.media_override.disable()
+        shutil.rmtree(self.temp_media)
+
+    def create_test_image(self, color, image_format="PNG"):
+        image_file = BytesIO()
+
+        Image.new(
+            "RGB",
+            (100, 100),
+            color=color
+        ).save(image_file, format=image_format)
+
+        image_file.seek(0)
+
+        extension = image_format.lower()
+
+        if extension == "jpeg":
+            extension = "jpg"
+
+        return SimpleUploadedFile(
+            f"avatar.{extension}",
+            image_file.read(),
+            content_type=f"image/{extension}"
+        )
+
+    def test_avatar_upload_saves_file(self):
+        avatar = self.create_test_image("purple")
+
+        response = self.client.post(
+            self.url,
+            {
+                "display_name": "Avatar Owner",
+                "bio": "Testing avatar upload.",
+                "avatar": avatar,
+            }
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+        self.profile.refresh_from_db()
+
+        self.assertTrue(self.profile.avatar)
+
+        self.assertTrue(
+            self.profile.avatar.storage.exists(
+                self.profile.avatar.name
+            )
+        )
+
+    def test_avatar_replacement_deletes_old_file(self):
+        old_avatar = self.create_test_image("red")
+
+        self.profile.avatar.save(
+            "old_avatar.png",
+            old_avatar,
+            save=True
+        )
+
+        old_avatar_name = self.profile.avatar.name
+
+        new_avatar = self.create_test_image("blue")
+
+        response = self.client.post(
+            self.url,
+            {
+                "display_name": "Avatar Owner",
+                "bio": "Replacing avatar.",
+                "avatar": new_avatar,
+            }
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+        self.profile.refresh_from_db()
+
+        self.assertNotEqual(
+            self.profile.avatar.name,
+            old_avatar_name
+        )
+
+        self.assertFalse(
+            self.profile.avatar.storage.exists(
+                old_avatar_name
+            )
+        )
+
+        self.assertTrue(
+            self.profile.avatar.storage.exists(
+                self.profile.avatar.name
+            )
+        )
+
+    def test_avatar_clear_deletes_old_file(self):
+        avatar = self.create_test_image("green")
+
+        self.profile.avatar.save(
+            "avatar_to_delete.png",
+            avatar,
+            save=True
+        )
+
+        old_avatar_name = self.profile.avatar.name
+
+        response = self.client.post(
+            self.url,
+            {
+                "display_name": "Avatar Owner",
+                "bio": "Removing avatar.",
+                "avatar-clear": "on"
+            }
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+        self.profile.refresh_from_db()
+
+        self.assertFalse(self.profile.avatar)
+
+        self.assertFalse(
+            self.profile.avatar.storage.exists(
+                old_avatar_name
+            )
+        )
+
+    def test_invalid_avatar_keeps_old_file(self):
+        old_avatar = self.create_test_image("red")
+
+        self.profile.avatar.save(
+            "existing_avatar.png",
+            old_avatar,
+            save=True
+        )
+
+        old_avatar_name = self.profile.avatar.name
+
+        invalid_avatar = SimpleUploadedFile(
+            "fake.png",
+            b"This is not an image.",
+            content_type="image/png"
+        )
+
+        response = self.client.post(
+            self.url,
+            {
+                "display_name": "Avatar Owner",
+                "bio": "Testing invalid upload.",
+                "avatar": invalid_avatar,
+            }
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.profile.refresh_from_db()
+
+        self.assertEqual(
+            self.profile.avatar.name,
+            old_avatar_name
+        )
+
+        self.assertTrue(
+            self.profile.avatar.storage.exists(
+                old_avatar_name
+            )
         )
 
 class ProfileDetailViewTests(TestCase):

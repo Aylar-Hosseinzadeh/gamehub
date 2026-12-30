@@ -1,0 +1,91 @@
+
+{% extends "games/base.html" %}
+
+{% block content %}
+
+<section class="profile-edit-section">
+
+    <h2>Edit Your Profile</h2>
+
+    <form
+        method="POST"
+        enctype="multipart/form-data"
+        class="profile-edit-form"
+    >
+        {% csrf_token %}
+
+        <div class="avatar-edit-section">
+
+            <h3>Profile Picture</h3>
+
+            {% if profile.avatar %}
+                <img
+                    src="{{ profile.avatar.url }}"
+                    alt="Current profile picture"
+                    class="profile-avatar"
+                >
+
+                <div class="avatar-clear-option">
+                    {{ form.avatar.clear_checkbox }}
+                    {{ form.avatar.clear_checkbox_label }}
+                </div>
+            {% else %}
+                <div class="avatar-placeholder">
+                    {{ profile.user.username|first|upper }}
+                </div>
+            {% endif %}
+
+            <div class="form-field">
+                <label for="{{ form.avatar.id_for_label }}">
+                    Profile Picture
+                </label>
+
+               {{ form.avatar }}
+
+               {% for error in form.avatar.errors %}
+                    <p class="field-error">{{ error }}</p>
+               {% endfor %}
+            </div>
+
+        </div>
+
+        <div class="form-field">
+            <label for="{{ form.display_name.id_for_label }}">
+                Display Name
+            </label>
+
+            {{ form.display_name }}
+
+            {% for error in form.display_name.errors %}
+                <p class="field-error">{{ error }}</p>
+            {% endfor %}
+        </div>
+
+        <div class="form-field">
+            <label for="{{ form.bio.id_for_label }}">
+                Bio
+            </label>
+
+            {{ form.bio }}
+
+            {% for error in form.bio.errors %}
+                <p class="field-error">{{ error }}</p>
+            {% endfor %}
+        </div>
+
+        <button type="submit" class="action-button">
+            Save Changes
+        </button>
+
+        <a
+            href="{% url 'profile_detail' profile.user.username %}"
+            class="cancel-link"
+        >
+            Cancel
+        </a>
+
+    </form>
+
+</section>
+
+{% endblock %}
